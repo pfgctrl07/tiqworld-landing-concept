@@ -86,8 +86,8 @@
 
   /* ---------- hero ---------- */
   .hero{
-    min-height:100svh; display:flex; flex-direction:column; justify-content:center;
-    align-items:center; text-align:center; padding:140px 24px 80px; position:relative;
+    min-height:92svh; display:flex; flex-direction:column; justify-content:center;
+    align-items:center; text-align:center; padding:130px 24px 56px; position:relative;
     overflow:hidden;
   }
   .eyebrow{
@@ -145,15 +145,16 @@
   @keyframes tick{ 0%,100%{transform:translateX(-50%) rotate(-6deg);} 50%{transform:translateX(-50%) rotate(6deg);} }
 
   /* ---------- chapters ---------- */
+  /* Content-sized, not viewport-forced — a short chapter should be a short section. */
   .chapter{
-    position:relative; min-height:100svh;
+    position:relative;
   }
   .chapter-inner{
-    min-height:100svh; display:grid; grid-template-columns:1.1fr .9fr; gap:60px;
-    align-items:center; padding:48px 28px; max-width:1180px; margin:0 auto;
+    display:grid; grid-template-columns:1.1fr .9fr; gap:60px;
+    align-items:center; padding:96px 28px; max-width:1180px; margin:0 auto;
   }
   @media (max-width:860px){
-    .chapter-inner{grid-template-columns:1fr; min-height:auto; padding-top:100px;padding-bottom:70px;}
+    .chapter-inner{grid-template-columns:1fr; padding:72px 28px;}
   }
   .chapter-label{
     font-family:var(--font-mono); font-size:12px; font-weight:600;
@@ -208,12 +209,27 @@
       linear-gradient(0deg, var(--ink) 2px, transparent 2px);
     background-size:14px 14px; opacity:.55;
   }
+  .qr-scanline{
+    position:absolute; left:0; right:0; top:0; height:2px;
+    background:var(--copper-600); box-shadow:0 0 10px 1px color-mix(in srgb, var(--copper-600) 60%, transparent);
+    transform:translateY(0); opacity:0;
+  }
+  .spec-code{transition:background .25s,border-color .25s,color .25s;}
+  .spec-code.is-active{
+    background:color-mix(in srgb, var(--copper-600) 14%, var(--surface-nested));
+    border-color:var(--copper-600); color:var(--copper-600);
+  }
+  .spec-flow-step{transition:background .25s,border-color .25s,color .25s;}
+  .spec-flow-step.is-active{
+    background:color-mix(in srgb, var(--teal) 14%, var(--surface-nested));
+    border-color:var(--teal); color:var(--teal);
+  }
 
   /* chapter alt bg for rhythm */
   .chapter.alt{background:var(--surface-nested);}
 
   /* ---------- close ---------- */
-  .close-section{padding:140px 28px 100px; text-align:center;}
+  .close-section{padding:108px 28px 96px; text-align:center;}
   .close-head{font-size:clamp(1.8rem,4vw,3rem);font-weight:700;letter-spacing:-0.03em;margin:0 0 14px;text-wrap:balance;}
   .close-sub{color:var(--ink-secondary);max-width:46ch;margin:0 auto 56px;font-size:15px;}
   .paths{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:880px;margin:0 auto;text-align:left;}
@@ -287,7 +303,7 @@
     </div>
   </section>
 
-  <section class="chapter" id="verify">
+  <section class="chapter" id="verify" data-pin="verify">
     <div class="chapter-inner">
       <div>
         <span class="chapter-label">01 · Verify</span>
@@ -295,13 +311,13 @@
         <p class="chapter-detail">A public verification page for every certificate issued on TIQWorld. Anyone can check it — no account needed.</p>
       </div>
       <div class="spec-panel" data-reveal>
-        <div class="qr-grid" aria-hidden="true"></div>
+        <div class="qr-grid" aria-hidden="true"><div class="qr-scanline"></div></div>
         <div class="spec-caption">Unique code · QR · public page</div>
       </div>
     </div>
   </section>
 
-  <section class="chapter alt" id="calibrate">
+  <section class="chapter alt" id="calibrate" data-pin="standards">
     <div class="chapter-inner">
       <div>
         <span class="chapter-label">02 · Standards</span>
@@ -320,7 +336,7 @@
     </div>
   </section>
 
-  <section class="chapter" id="assess">
+  <section class="chapter" id="assess" data-pin="assess">
     <div class="chapter-inner">
       <div>
         <span class="chapter-label">03 · Assess</span>
@@ -442,6 +458,12 @@
   if(!reduceMotion && window.gsap && window.ScrollTrigger){
     gsap.registerPlugin(ScrollTrigger);
 
+    /* Every chapter: content-sized section, reveal-on-enter only — no pin.
+       (A pin was tried here for the Apple feature-callout feel, but pinning a
+       content-sized box leaves the unfilled viewport below it blank for the
+       whole pin duration — the same wasted-space problem in a new shape. A
+       quick, timed micro-sequence on enter gets the "something is happening"
+       feel without adding scroll length or dead space.) */
     gsap.utils.toArray(".chapter").forEach(function(section){
       var panel = section.querySelector("[data-reveal]");
       var claim = section.querySelector(".chapter-claim");
@@ -449,8 +471,11 @@
       var label = section.querySelector(".chapter-label");
       if(!panel) return;
 
-      gsap.set(panel, { opacity: 0, y: 48, scale: .94 });
-      gsap.set([label, claim, detail], { opacity: 0, y: 22 });
+      gsap.set(panel, { opacity: 0, y: 40, scale: .95 });
+      gsap.set([label, claim, detail], { opacity: 0, y: 20 });
+
+      var kind = section.getAttribute("data-pin");
+      var played = false;
 
       ScrollTrigger.create({
         trigger: section,
@@ -461,10 +486,32 @@
       });
 
       function playIn(){
-        gsap.to(label, { opacity: 1, y: 0, duration: .5, ease: "power2.out" });
-        gsap.to(claim, { opacity: 1, y: 0, duration: .6, delay: .05, ease: "power2.out" });
-        gsap.to(detail, { opacity: 1, y: 0, duration: .6, delay: .1, ease: "power2.out" });
-        gsap.to(panel, { opacity: 1, y: 0, scale: 1, duration: .7, delay: .1, ease: "power3.out" });
+        var tl = gsap.timeline();
+        tl.to(label, { opacity: 1, y: 0, duration: .5, ease: "power2.out" }, 0)
+          .to(claim, { opacity: 1, y: 0, duration: .6, ease: "power2.out" }, .05)
+          .to(detail, { opacity: 1, y: 0, duration: .6, ease: "power2.out" }, .1)
+          .to(panel, { opacity: 1, y: 0, scale: 1, duration: .7, ease: "power3.out" }, .1);
+
+        if(!played){
+          played = true;
+          if(kind === "verify"){
+            var line = panel.querySelector(".qr-scanline");
+            if(line){
+              tl.set(line, { opacity: 1 }, .5)
+                .fromTo(line, { y: 0 }, { y: 100, duration: .9, ease: "power1.inOut" }, .5);
+            }
+          } else if(kind === "standards"){
+            var codes = panel.querySelectorAll(".spec-code");
+            codes.forEach(function(code, i){
+              tl.call(function(){ code.classList.add("is-active"); }, null, .55 + i * .12);
+            });
+          } else if(kind === "assess"){
+            var steps = panel.querySelectorAll(".spec-flow-step");
+            steps.forEach(function(step, i){
+              tl.call(function(){ step.classList.add("is-active"); }, null, .55 + i * .16);
+            });
+          }
+        }
       }
     });
 
